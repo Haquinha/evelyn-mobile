@@ -40,11 +40,19 @@ class App : Application() {
             ApplicationExitInfo.REASON_ANR, ApplicationExitInfo.REASON_LOW_MEMORY)
         if (!arquivo.exists() && !ruim) return@runCatching
         val texto = "Motivo ${saida?.reason}: ${saida?.description}\n" + if (arquivo.exists()) arquivo.readText() else ""
+        // Falha nativa: o Android 12+ guarda um relatório; tiramos dele os nomes das bibliotecas
+        val nativo = if (saida?.reason == ApplicationExitInfo.REASON_CRASH_NATIVE && android.os.Build.VERSION.SDK_INT >= 31)
+            runCatching {
+                val bruto = saida.traceInputStream?.use { String(it.readBytes(), Charsets.ISO_8859_1) }.orEmpty()
+                Regex("[ -~]{4,}").findAll(bruto).map { it.value }
+                    .filter { Regex("\\.so|SIG[A-Z]+|[Aa]bort|JNI|Java_").containsMatchIn(it) }
+                    .distinct().take(40).joinToString("\n")
+            }.getOrDefault("") else ""
         p.edit().putLong("visto", saida?.timestamp ?: 0).apply()
         arquivo.delete()
-        AlertDialog.Builder(a).setTitle("A Evelyn fechou").setMessage(texto)
+        AlertDialog.Builder(a).setTitle("A Evelyn fechou").setMessage(texto + nativo)
             .setPositiveButton("Copiar") { _, _ ->
-                getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("erro", texto))
+                getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("erro", texto + nativo))
             }.setNegativeButton("Fechar", null).show()
     }
 }

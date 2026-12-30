@@ -53,10 +53,10 @@ object Agente {
         // Câmera: só abre quando você pede, e só fotografa com a tela da câmera aberta
         val visual = msg.lowercase()
         val aberta = VisaoActivity.ativa
-        if (aberta != null && Regex("vendo|esse|essa|isso|este|esta |l[eê] |leia|descrev|placa|olha").containsMatchIn(visual)) {
+        if (!TvBox.modo && aberta != null && Regex("vendo|esse|essa|isso|este|esta |l[eê] |leia|descrev|placa|olha").containsMatchIn(visual)) {
             aberta.analisar(msg); return
         }
-        if (aberta == null && Regex("o que (voc[eê] )?(est[aá]|t[aá]) vendo|(abr[ea]r?|liga) a c[aâ]mera|modo vis[aã]o").containsMatchIn(visual)) {
+        if (!TvBox.modo && aberta == null && Regex("o que (voc[eê] )?(est[aá]|t[aá]) vendo|(abr[ea]r?|liga) a c[aâ]mera|modo vis[aã]o").containsMatchIn(visual)) {
             val ctx = Controle.ativo ?: app
             Controle.ativo?.fecharJanela()
             val r = try {
@@ -97,7 +97,7 @@ object Agente {
             return
         }
         val pedidoApp = Regex("(?i)(?:evelyn[, ]+)?(?:abre|abrir|abra) (?:o |a )?(?:app |aplicativo )?(.+)").matchEntire(dito)?.groupValues?.get(1)
-        if (pedidoApp != null && Controle.ativo != null && abrirApp(Controle.ativo!!, pedidoApp)) {
+        if (pedidoApp != null && " e " !in pedidoApp && Controle.ativo != null && abrirApp(Controle.ativo!!, pedidoApp)) {
             Controle.ativo?.fecharJanela()
             val r = "Abrindo $pedidoApp."
             historico.add("model" to r); salvar(app)
@@ -182,7 +182,7 @@ object Agente {
         }
         if (nome == "pesquisar") c?.fecharJanela()
         utilidade(c ?: ctx, nome, a)?.let { delay(1500); return it }
-        if (nome == "tv") return TvBox.executar(ctx, a.optString("comando"))
+        if (nome == "tv") return "bloqueado: a TV só no modo tv"
         if (nome == "aparelho") return Aparelho.responder(c ?: ctx, a.optString("comando")) ?: "comando não reconhecido"
         c?.fecharJanela() // para ler e tocar no app de baixo, não na própria janela
         if (c != null) delay(300)
