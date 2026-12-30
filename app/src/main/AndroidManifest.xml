@@ -5,11 +5,17 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
     <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent><intent>
         <action android:name="android.intent.action.MAIN"/>
         <category android:name="android.intent.category.LAUNCHER"/>
     </intent></queries>
-    <application android:label="Evelyn" android:allowBackup="false"
+    <application android:label="Evelyn" android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher" android:allowBackup="false"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true"
             android:windowSoftInputMode="adjustResize">
@@ -18,6 +24,12 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity android:name=".Personalizacao" android:exported="false"/>
+        <activity android:name=".ArquivosActivity" android:exported="false"/>
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="br.luigi.evelyn.arquivos"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/caminhos"/>
+        </provider>
         <service android:name=".Escuta" android:exported="false" android:foregroundServiceType="microphone"/>
         <service android:name=".Controle" android:exported="false" android:label="Evelyn"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">

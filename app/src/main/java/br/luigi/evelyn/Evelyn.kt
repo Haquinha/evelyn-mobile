@@ -33,6 +33,15 @@ fun perguntar(chave: String, modelo: String, persona: String, conversa: JSONArra
         ferramenta("timer", "Cria um timer", "segundos" to "INTEGER"),
         ferramenta("lanterna", "Liga ou desliga a lanterna", "ligar" to "BOOLEAN"),
         ferramenta("pesquisar", "Abre uma busca na internet", "termo" to "STRING"),
+        ferramenta("aparelho", "Informação ou controle real deste celular. Exemplos de comando: que horas sao, bateria, espaco livre, internet, aumenta o volume, brilho 50, liga a lanterna", "comando" to "STRING"),
+        ferramenta("tv", "Controla a Android TV, um passo por chamada, sempre terminando em 'na tv'. Exemplos: abre youtube na tv, abre netflix na tv, pesquisa Berserk na tv, pausa na tv, aumenta o volume na tv, volta na tv, home na tv, baixo na tv, ok na tv, digita ola na tv. Para parear: conectar tv", "comando" to "STRING"),
+        obj("name" to "arquivos", "description" to "Arquivos reais do celular. acao: listar, buscar, abrir, duplicatas, organizar, criar_pasta, mover, renomear, copiar, excluir. caminho e destino são relativos ao armazenamento (ex: Download/a.pdf); destino inclui o nome do arquivo. Nunca invente resultados.",
+            "parameters" to obj("type" to "OBJECT", "required" to arr("acao"), "properties" to JSONObject().apply {
+                listOf("acao", "caminho", "destino", "nome", "extensao", "conteudo").forEach { put(it, obj("type" to "STRING")) }
+                put("categoria", obj("type" to "STRING", "description" to Nucleo.CATEGORIAS.keys.joinToString()))
+                put("dias", obj("type" to "INTEGER", "description" to "1 = hoje, 2 = desde ontem"))
+                put("maiores", obj("type" to "BOOLEAN"))
+            })),
         ferramenta("lembrar", "Guarda algo que o usuário pediu para lembrar. Nunca senhas. Categoria: Pessoais, Conhecimentos, Projetos ou Preferências", "texto" to "STRING", "categoria" to "STRING")
     )
     val corpo = obj(

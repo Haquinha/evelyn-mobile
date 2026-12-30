@@ -2,6 +2,13 @@ package br.luigi.evelyn
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.graphics.BitmapFactory
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Handler
+import android.os.Looper
+import android.view.HapticFeedbackConstants
+import java.io.File
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.view.Gravity
@@ -14,6 +21,8 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
+import android.widget.ImageView
+import android.animation.ValueAnimator
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.os.Bundle
@@ -27,59 +36,134 @@ class Controle : AccessibilityService() {
     private var bolha: View? = null
     private val wm get() = getSystemService(WINDOW_SERVICE) as WindowManager
 
+    private val relogio = Handler(Looper.getMainLooper())
+    private var ima: ValueAnimator? = null
+    private var recolhida = false
+    private var mudo = false
+    private val prefs get() = getSharedPreferences("evelyn", 0)
+    private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
+    private val largura get() = dp(prefs.getInt("tam", 64))
+
     override fun onServiceConnected() {
         ativo = this
-        val prefs = getSharedPreferences("evelyn", 0)
-        val pos = params(Gravity.TOP or Gravity.START).apply { x = prefs.getInt("bx", 0); y = prefs.getInt("by", 500) }
-        val lado = (56 * resources.displayMetrics.density).toInt()
+        Aparelho.observar(this)
+        criarBolha()
+        relogio.post(object : Runnable {
+            override fun run() { pintar(); relogio.postDelayed(this, 1500) }
+        })
+    }
+
+    fun recriar() {
+        ima?.cancel(); relogio.removeCallbacks(esconder); fecharJanela()
+        bolha?.let { wm.removeView(it) }; bolha = null
+        criarBolha()
+    }
+
+    private fun criarBolha() {
+        val pos = params(Gravity.TOP or Gravity.START).apply {
+            flags = flags or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+            x = prefs.getInt("bx", 0); y = prefs.getInt("by", 500)
+            width = largura; height = largura
+        }
         val folga = ViewConfiguration.get(this).scaledTouchSlop
-        val v = TextView(this).apply {
-            text = "☾"; textSize = 28f; gravity = Gravity.CENTER
-            minWidth = lado; minHeight = lado
-            setTextColor(Color.rgb(194, 166, 232))
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL; setColor(Color.rgb(23, 17, 31))
-                setStroke(4, Color.rgb(145, 101, 200))
-            }
-            setOnClickListener {
-                if (Agente.ocupada) menu()
-                else startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
+        recolhida = pos.x < 0 || pos.x > resources.displayMetrics.widthPixels - largura
+        val v = ImageView(this).apply {
+            val arquivo = File(filesDir, "orbe.png")
+            if (arquivo.exists()) setImageBitmap(BitmapFactory.decodeFile(arquivo.path)) else setImageResource(R.drawable.cristal)
+            contentDescription = "Evelyn"
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            imageAlpha = prefs.getInt("alfa", 100) * 255 / 100
+            setOnClickListener { (janela ?: Janela(this@Controle).also { janela = it }).alternar() }
         }
         var inicioX = 0; var inicioY = 0; var dedoX = 0f; var dedoY = 0f; var arrastou = false
         v.setOnTouchListener { view, e ->
             val dx = (e.rawX - dedoX).toInt(); val dy = (e.rawY - dedoY).toInt()
             when (e.action) {
-                MotionEvent.ACTION_DOWN -> { inicioX = pos.x; inicioY = pos.y; dedoX = e.rawX; dedoY = e.rawY; arrastou = false }
+                MotionEvent.ACTION_DOWN -> {
+                    ima?.cancel(); relogio.removeCallbacks(esconder)
+                    inicioX = pos.x; inicioY = pos.y; dedoX = e.rawX; dedoY = e.rawY; arrastou = false
+                }
                 MotionEvent.ACTION_MOVE -> {
                     if (abs(dx) > folga || abs(dy) > folga) arrastou = true
                     if (arrastou) { pos.x = inicioX + dx; pos.y = inicioY + dy; wm.updateViewLayout(view, pos) }
                 }
-                MotionEvent.ACTION_UP ->
-                    if (arrastou) prefs.edit().putInt("bx", pos.x).putInt("by", pos.y).apply() else if (e.eventTime - e.downTime > 500) Escuta.alternarMudo() else view.performClick()
+                MotionEvent.ACTION_UP -> when {
+                    arrastou -> { recolhida = false; encaixar(view, pos) }
+                    recolhida -> revelar(view, pos)
+                    e.eventTime - e.downTime > 500 -> Escuta.alternarMudo()
+                    else -> view.performClick()
+                }
             }
             true
         }
         wm.addView(v, pos)
         bolha = v
+        estadoAtual = -1
+        pintar()
     }
 
-    private var caixaMenu: View? = null
-    private fun menu() {
-        caixaMenu?.let { wm.removeView(it); caixaMenu = null; return }
-        val caixa = LinearLayout(this).apply { setBackgroundColor(Color.rgb(23, 17, 31)) }
-        fun botao(nome: String, acao: () -> Unit) = caixa.addView(Button(this).apply {
-            text = nome
-            setOnClickListener { acao(); caixaMenu?.let { wm.removeView(it) }; caixaMenu = null }
-        })
-        botao(if (Agente.pausada) "Retomar" else "Pausar") { Agente.pausada = !Agente.pausada }
-        botao("Cancelar") { Agente.parar() }
-        botao("Fechar") {}
-        wm.addView(caixa, params(Gravity.BOTTOM))
-        caixaMenu = caixa
+    private var esconder = Runnable {}
+
+    private fun deslizar(view: View, pos: WindowManager.LayoutParams, alvo: Int) {
+        ima?.cancel()
+        ima = ValueAnimator.ofInt(pos.x, alvo).apply {
+            duration = prefs.getInt("vel", 220).toLong()
+            addUpdateListener {
+                pos.x = it.animatedValue as Int
+                if (view.isAttachedToWindow) wm.updateViewLayout(view, pos)
+            }
+            start()
+        }
     }
 
-    fun marcarMudo(m: Boolean) { bolha?.alpha = if (m) 0.4f else 1f }
+    // Ímã: vai até a borda, guarda a posição e, se configurado, recolhe metade
+    private fun encaixar(view: View, pos: WindowManager.LayoutParams) {
+        val tela = resources.displayMetrics.widthPixels
+        if (!prefs.getBoolean("ima", true)) { prefs.edit().putInt("bx", pos.x).putInt("by", pos.y).apply(); return }
+        val esquerda = when (prefs.getInt("lado", 0)) { 1 -> true; 2 -> false; else -> pos.x + largura / 2 < tela / 2 }
+        val recolher = prefs.getBoolean("recolher", false)
+        val alvo = if (recolher) { if (esquerda) -largura / 2 else tela - largura / 2 }
+            else { if (esquerda) dp(4) else tela - largura - dp(4) }
+        recolhida = recolher
+        prefs.edit().putInt("bx", alvo).putInt("by", pos.y).apply()
+        deslizar(view, pos, alvo)
+        if (prefs.getBoolean("vib", true)) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+    }
+
+    private fun revelar(view: View, pos: WindowManager.LayoutParams) {
+        recolhida = false
+        deslizar(view, pos, if (pos.x < 0) dp(4) else resources.displayMetrics.widthPixels - largura - dp(4))
+        esconder = Runnable { if (view.isAttachedToWindow) encaixar(view, pos) }
+        relogio.postDelayed(esconder, 4000)
+    }
+
+    private var estadoAtual = -1
+    // Brilho discreto atrás do cristal conforme o estado
+    private fun pintar() {
+        val v = bolha ?: return
+        val cm = getSystemService(ConnectivityManager::class.java)
+        val online = cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+        val cor = when {
+            Agente.ocupada && Agente.passos.isEmpty() -> 0x99B060FF.toInt() // processando
+            Agente.ocupada -> 0xCCD090FF.toInt()                            // executando
+            Agente.erro.isNotEmpty() -> 0x99A0206A.toInt()                  // erro
+            !online -> 0x88606068.toInt()                                   // sem internet
+            TvBox.conectada -> 0x77C8C8E0                                   // TV conectada
+            else -> 0x448050C0
+        }
+        v.alpha = if (mudo) 0.4f else 1f
+        if (cor == estadoAtual) return
+        estadoAtual = cor
+        v.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL; gradientType = GradientDrawable.RADIAL_GRADIENT
+            gradientRadius = largura / 2f; colors = intArrayOf(cor, cor, 0)
+        }
+    }
+
+    private var janela: Janela? = null
+    fun fecharJanela() { janela?.fechar() }
+
+    fun marcarMudo(m: Boolean) { mudo = m; bolha?.alpha = if (m) 0.4f else 1f }
 
     private fun params(g: Int) = WindowManager.LayoutParams(
         -2, -2, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -88,7 +172,7 @@ class Controle : AccessibilityService() {
 
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {}
     override fun onInterrupt() {}
-    override fun onDestroy() { bolha?.let { wm.removeView(it) }; ativo = null; super.onDestroy() }
+    override fun onDestroy() { relogio.removeCallbacksAndMessages(null); fecharJanela(); bolha?.let { wm.removeView(it) }; ativo = null; super.onDestroy() }
 
     private fun rotulo(n: AccessibilityNodeInfo): String {
         if (n.isPassword) return "campo de senha"
@@ -140,7 +224,7 @@ class Controle : AccessibilityService() {
 
     fun voltar(): String = if (performGlobalAction(GLOBAL_ACTION_BACK)) "ok" else "falhou"
 
-    private suspend fun confirmar(pergunta: String): Boolean {
+    suspend fun confirmar(pergunta: String): Boolean {
         val resposta = CompletableDeferred<Boolean>()
         val caixa = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(40, 40, 40, 40)

@@ -11,9 +11,9 @@ android {
         applicationId = "br.luigi.evelyn"
         minSdk = 30
         targetSdk = 34
-        versionCode = 7
+        versionCode = 11
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
-        versionName = "0.7"
+        versionName = "1.1"
     }
     signingConfigs {
         getByName("debug") {
@@ -34,10 +34,15 @@ chaquopy {
         pip {
             install("aiohttp==3.10.10")
             install("edge-tts")
+            install("cryptography==42.0.8")
+            install("protobuf==4.25.3")
+            install("aiofiles")
+            install("androidtvremote2==0.2.1")
         }
     }
 }
 dependencies {
+    implementation("androidx.core:core:1.13.1")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.animation:animation")

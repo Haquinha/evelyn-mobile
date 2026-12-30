@@ -40,8 +40,24 @@ object Agente {
         val app = ctx.applicationContext
         val p = app.getSharedPreferences("evelyn", 0)
         pausada = false; objetivo = msg; passos.clear(); inicio = System.currentTimeMillis()
-        ocupada = true; erro = ""; Voz.parar(); voz?.stop()
+        erro = ""; Voz.parar(); voz?.stop()
         historico.add("user" to msg); salvar(app)
+        if (TvBox.ehPedido(msg)) {
+            ocupada = true
+            tarefa = escopo.launch {
+                try {
+                    val r = TvBox.executar(app, msg)
+                    historico.add("model" to r); salvar(app)
+                } catch (e: CancellationException) { erro = "Parado" } finally { ocupada = false }
+            }
+            return
+        }
+        Aparelho.responder(Controle.ativo ?: app, msg)?.let { r ->
+            historico.add("model" to r); salvar(app)
+            Voz.falar(app, r) { voz?.speak(r, TextToSpeech.QUEUE_FLUSH, null, "fala") }
+            return
+        }
+        ocupada = true
         tarefa = escopo.launch {
             try {
                 val conversa = JSONArray()
@@ -98,6 +114,11 @@ object Agente {
             return if (ok) "ok" else "app não encontrado"
         }
         utilidade(c ?: ctx, nome, a)?.let { delay(1500); return it }
+        if (nome == "arquivos") { c?.fecharJanela(); return Arquivos.executar(c ?: ctx, a) }
+        if (nome == "tv") return TvBox.executar(ctx, a.optString("comando"))
+        if (nome == "aparelho") return Aparelho.responder(c ?: ctx, a.optString("comando")) ?: "comando não reconhecido"
+        c?.fecharJanela() // para ler e tocar no app de baixo, não na própria janela
+        if (c != null) delay(300)
         if (c == null) return "Acessibilidade desligada. Peça para ativar."
         val r = when (nome) {
             "ler_tela" -> c.ler()
