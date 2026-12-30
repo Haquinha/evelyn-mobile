@@ -9,9 +9,9 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
     <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
-    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera.any" android:required="false"/>
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
     <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent><intent>
         <action android:name="android.intent.action.MAIN"/>
         <category android:name="android.intent.category.LAUNCHER"/>
@@ -27,13 +27,13 @@
             </intent-filter>
         </activity>
         <activity android:name=".Personalizacao" android:exported="false"/>
+        <activity android:name=".VisaoActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" android:theme="@android:style/Theme.Material.NoActionBar"/>
         <activity android:name=".ArquivosActivity" android:exported="false"/>
         <provider android:name="androidx.core.content.FileProvider" android:authorities="br.luigi.evelyn.arquivos"
             android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/caminhos"/>
         </provider>
-        <activity android:name=".VisaoActivity" android:exported="false"
-            android:configChanges="orientation|screenSize|keyboardHidden" android:theme="@android:style/Theme.Material.NoActionBar"/>
         <service android:name=".Escuta" android:exported="false" android:foregroundServiceType="microphone"/>
         <service android:name=".Controle" android:exported="false" android:label="Evelyn"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">

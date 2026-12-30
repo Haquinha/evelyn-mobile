@@ -16,6 +16,12 @@ import org.json.JSONObject
 object Arquivos {
     val nucleo by lazy { Nucleo(Environment.getExternalStorageDirectory()) }
 
+    suspend fun procurar(ctx: Context, nome: String): String = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val achados = nucleo.buscar(nome = nome, limite = 10)
+        if (achados.isEmpty()) "Não achei nenhum arquivo com o nome $nome."
+        else "Sim, achei ${achados.size}:\n" + achados.joinToString("\n") { descrever(it) }
+    }
+
     fun liberado() = Environment.isExternalStorageManager()
 
     fun pedirAcesso(ctx: Context) = ctx.startActivity(
@@ -65,16 +71,6 @@ object Arquivos {
         plano.groupBy { it.second.parentFile!!.name }.entries.joinToString("\n") { "${it.key}: ${it.value.size}" } +
         "\n" + plano.take(8).joinToString("\n") { "• ${it.first.name}" } + if (plano.size > 8) "\n…" else ""
 
-    /** Busca direta pelo nome, sem IA. Só lista, não abre nada. */
-    suspend fun procurar(ctx: Context, nome: String): String = withContext(Dispatchers.IO) {
-        try {
-            if (!liberado()) { pedirAcesso(ctx); return@withContext "Falta liberar o acesso aos arquivos. Ative na tela que abri e peça de novo." }
-            val achados = nucleo.buscar(nome = nome, limite = 10)
-            if (achados.isEmpty()) "Não achei nenhum arquivo com o nome $nome."
-            else "Sim, achei ${achados.size}:\n" + achados.joinToString("\n") { descrever(it) }
-        } catch (e: Exception) { "Não consegui procurar: ${e.message}" }
-    }
-
     /** Pedidos da Evelyn. Toda alteração passa por confirmação na tela. */
     suspend fun executar(ctx: Context, a: JSONObject): String = withContext(Dispatchers.IO) {
         try {
@@ -120,8 +116,8 @@ object Arquivos {
             }
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Throwable) {
-            "Não consegui: ${e.message ?: e.javaClass.simpleName}"
+        } catch (e: Exception) {
+            "Não consegui: ${e.message}"
         }
     }
 }

@@ -40,6 +40,8 @@ object Agente {
         Voz.falar(app, r) { voz?.speak(r, TextToSpeech.QUEUE_FLUSH, null, "fala") }
     }
 
+    private var marca = -1
+
     fun enviar(ctx: Context, msg: String) {
         if (ocupada) return
         val app = ctx.applicationContext
@@ -47,6 +49,7 @@ object Agente {
         pausada = false; objetivo = msg; passos.clear(); inicio = System.currentTimeMillis()
         erro = ""; Voz.parar(); voz?.stop()
         historico.add("user" to msg); salvar(app)
+        if (!ModoArquivos.ligado || ModoArquivos.ehPedido(msg)) {
         // Câmera: só abre quando você pede, e só fotografa com a tela da câmera aberta
         val visual = msg.lowercase()
         val aberta = VisaoActivity.ativa
@@ -75,13 +78,18 @@ object Agente {
             return
         }
         val dito = msg.trim().trimEnd('.', '!', '?')
-        val procura = Regex("(?i)(?:evelyn[, ]+)?(?:procur[ae]r?|busc(?:a|ar)|encontr[ae]r?|ach[ae]r?|(?:eu )?(?:tenho|tem)) (?:se (?:eu )?(?:tenho|tem) )?(?:o |um |meu )?arquivo (?:chamado |com (?:o )?nome )?(.+?)(?:,? (?:e )?n[aã]o (?:precisa )?abr.*)?")
-            .matchEntire(dito)?.groupValues?.get(1)
-        if (procura != null) {
+        if (ModoArquivos.ehPedido(msg)) {
+            val estava = ModoArquivos.ligado
             ocupada = true
             tarefa = escopo.launch {
                 try {
-                    val r = Arquivos.procurar(app, procura)
+                    val r = ModoArquivos.executar(Controle.ativo ?: app, msg)
+                    if (ModoArquivos.ligado) TvBox.sairModo()
+                    // a conversa do modo arquivos não vai junto para o resto
+                    if (!estava && ModoArquivos.ligado) marca = historico.size - 1
+                    if (estava && !ModoArquivos.ligado && marca in 0..historico.size) {
+                        historico.removeRange(marca, historico.size); marca = -1
+                    }
                     historico.add("model" to r); salvar(app)
                     Voz.falar(app, r.lineSequence().first()) {}
                 } finally { ocupada = false }
@@ -101,11 +109,12 @@ object Agente {
             Voz.falar(app, r) { voz?.speak(r, TextToSpeech.QUEUE_FLUSH, null, "fala") }
             return
         }
+        }
         ocupada = true
         tarefa = escopo.launch {
             try {
                 val conversa = JSONArray()
-                historico.takeLast(12).dropWhile { it.first != "user" }.forEach {
+                (if (ModoArquivos.ligado && marca >= 0) historico.drop(marca) else historico.toList()).takeLast(12).dropWhile { it.first != "user" }.forEach {
                     conversa.put(obj("role" to it.first, "parts" to arr(obj("text" to it.second))))
                 }
                 var fala = "Parei: passos demais."
@@ -113,7 +122,7 @@ object Agente {
                     while (pausada) delay(300)
                     val conteudo = withContext(Dispatchers.IO) {
                         perguntar(p.getString("chave", "")!!, p.getString("modelo", "gemini-flash-latest")!!,
-                            p.getString("persona", "")!!.ifBlank { "Você é Evelyn." } + Memoria.contexto(), conversa)
+                            p.getString("persona", "")!!.ifBlank { "Você é Evelyn." } + Memoria.contexto(), conversa, ModoArquivos.ligado)
                     }
                     conversa.put(conteudo)
                     val partes = conteudo.getJSONArray("parts")
@@ -153,8 +162,18 @@ object Agente {
 
     private suspend fun executar(ctx: Context, nome: String, a: JSONObject): String {
         val c = Controle.ativo
+        if (ModoArquivos.ligado) return if (nome == "arquivos") {
+            if (a.optString("acao") == "abrir") c?.fecharJanela()
+            Arquivos.executar(c ?: ctx, a)
+        } else "bloqueado no modo arquivos"
+        if (nome == "arquivos") return "bloqueado: peça modo arquivos"
         if (nome == "lembrar") return Memoria.guardar(ctx, a.optString("categoria"), a.optString("texto"))
         Memoria.atividade(ctx, "$nome ${a.optString("nome")}")
+        // Bloqueio: a IA não entra em arquivos, nem por app nem tocando na tela
+        if (nome == "abrir_app" && Regex("(?i)arquivo|files").containsMatchIn(a.optString("nome")))
+            return "bloqueado: arquivos só pelo usuário, no modo arquivos"
+        if (ArquivosActivity.aberta && nome in listOf("ler_tela", "tocar", "digitar", "rolar", "voltar"))
+            return "bloqueado: a tela de arquivos é só do usuário"
         if (nome == "abrir_app") {
             c?.fecharJanela(); delay(200)
             val ok = abrirApp(c ?: ctx, a.optString("nome"))

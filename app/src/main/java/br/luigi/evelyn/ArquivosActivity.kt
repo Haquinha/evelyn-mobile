@@ -9,6 +9,14 @@ import java.io.File
 import kotlinx.coroutines.*
 
 class ArquivosActivity : Activity() {
+    companion object {
+        var aberta = false
+            private set
+    }
+
+    override fun onStart() { super.onStart(); aberta = true }
+    override fun onStop() { aberta = false; super.onStop() }
+
     private val escopo = MainScope()
     private val n get() = Arquivos.nucleo
     private lateinit var titulo: TextView

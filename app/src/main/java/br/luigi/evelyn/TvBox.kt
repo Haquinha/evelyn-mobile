@@ -16,6 +16,8 @@ object TvBox {
     var modo = false
         private set
 
+    fun sairModo() { modo = false }
+
     private val ENTRAR = Regex("(entra(r)? no |ativa(r)? (o )?)?modo (tv|televisao)")
     private val SAIR = Regex("(sai(r)? do|desativa(r)?( o)?) modo (tv|televisao)|sai(r)? da (tv|televisao)")
     // No modo TV, só estes vão para a TV; o resto continua no celular
@@ -44,6 +46,7 @@ object TvBox {
             if (ENTRAR.matches(t)) {
                 if (p.getString("tv", null) == null) return@withContext "Primeiro escreva: conectar tv"
                 modo = true
+                ModoArquivos.desligar()
                 return@withContext "Modo TV ligado. Pode mandar direto: pausa, ok, abre youtube. Para sair: sair do modo tv."
             }
             if (!Python.isStarted()) Python.start(AndroidPlatform(ctx.applicationContext))
