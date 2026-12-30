@@ -85,7 +85,7 @@ class Janela(private val s: Controle) {
             override fun run() {
                 val texto = Agente.historico.takeLast(20).joinToString("\n\n") { (quem, m) -> (if (quem == "user") "Você: " else "Evelyn: ") + m }
                 if (texto != antes) { antes = texto; conversa.text = texto; rolagem.post { rolagem.fullScroll(View.FOCUS_DOWN) } }
-                estado.text = if (Agente.ocupada) (if (Agente.pausada) "Pausada" else "Trabalhando… " + Agente.passos.lastOrNull().orEmpty()) else Agente.erro
+                estado.text = if (Agente.ocupada) (if (Agente.pausada) "Pausada" else "Trabalhando… " + Agente.passos.lastOrNull().orEmpty()) else if (TvBox.modo) "Modo TV ligado" else Agente.erro
                 pausa.text = if (Agente.pausada) "Retomar" else "Pausar"
                 relogio.postDelayed(this, 500)
             }

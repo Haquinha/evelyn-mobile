@@ -148,7 +148,7 @@ class Controle : AccessibilityService() {
             Agente.ocupada -> 0xCCD090FF.toInt()                            // executando
             Agente.erro.isNotEmpty() -> 0x99A0206A.toInt()                  // erro
             !online -> 0x88606068.toInt()                                   // sem internet
-            TvBox.conectada -> 0x77C8C8E0                                   // TV conectada
+            TvBox.modo || TvBox.conectada -> 0x77C8C8E0                                   // TV conectada
             else -> 0x448050C0
         }
         v.alpha = if (mudo) 0.4f else 1f

@@ -13,19 +13,39 @@ import kotlinx.coroutines.*
 object TvBox {
     var conectada = false
         private set
+    var modo = false
+        private set
+
+    private val ENTRAR = Regex("(entra(r)? no |ativa(r)? (o )?)?modo (tv|televisao)")
+    private val SAIR = Regex("(sai(r)? do|desativa(r)?( o)?) modo (tv|televisao)|sai(r)? da (tv|televisao)")
+    // No modo TV, só estes vão para a TV; o resto continua no celular
+    private val COMANDO = Regex("((sobe |vai )?(para )?cima|desce|(vai )?(para )?baixo|(vai )?(para a )?(esquerda|direita)|" +
+        "ok|seleciona(r)?|confirma(r)?|enter|volta(r)?( o video| (para a |pra )?(tela )?(home|inicio|inicial))?|(tela )?(home|inicio|inicial)|" +
+        "(pausa|pausar|play|continua|reproduz|reproduzir)( o video)?|avanca(r)?( o video)?|retrocede|retroceder|" +
+        "(aumenta|aumentar|sobe|abaixa|abaixar|diminui|diminuir) o volume|(silencia|muta)(r)?( o som| o volume)?|liga|ligar|desliga|desligar|" +
+        "(abre|abrir) (o |a )?(youtube|netflix)|(pesquisa|pesquisar|procura|procurar|digita|digitar|escreve|escrever) .+)")
 
     private fun limpo(s: String) = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD)
-        .replace(Regex("\\p{M}|[?!,]"), "").replace(Regex("\\bevelyn\\b"), "").trim().trimEnd('.')
+        .replace(Regex("\\p{M}|[?!,]"), "").replace(Regex("\\bevelyn\\b"), "").replace(Regex("\\bte ve\\b"), "tv").trim().trimEnd('.')
 
     private val DESTINO = Regex("\\s+(na|da|a|pra|para a) (tv|televisao)( box)?$")
     private val PAREAR = Regex("(conecta|conectar|parear|pareia)( a| na)? (tv|televisao)( box)?( \\d{1,3}(\\.\\d{1,3}){3})?")
 
-    fun ehPedido(m: String) = limpo(m).let { PAREAR.matches(it) || it.startsWith("codigo tv ") || DESTINO.containsMatchIn(it) }
+    fun ehPedido(m: String) = limpo(m).let {
+        PAREAR.matches(it) || it.startsWith("codigo tv ") || DESTINO.containsMatchIn(it) ||
+            ENTRAR.matches(it) || SAIR.matches(it) || (modo && COMANDO.matches(it))
+    }
 
     suspend fun executar(ctx: Context, pedido: String): String = withContext(Dispatchers.IO) {
         try {
             val p = ctx.getSharedPreferences("evelyn", 0)
             val t = limpo(pedido)
+            if (SAIR.matches(t)) { modo = false; return@withContext "Saí do modo TV. Os comandos voltam para o celular." }
+            if (ENTRAR.matches(t)) {
+                if (p.getString("tv", null) == null) return@withContext "Primeiro escreva: conectar tv"
+                modo = true
+                return@withContext "Modo TV ligado. Pode mandar direto: pausa, ok, abre youtube. Para sair: sair do modo tv."
+            }
             if (!Python.isStarted()) Python.start(AndroidPlatform(ctx.applicationContext))
             val py = Python.getInstance().getModule("tv")
             val pasta = ctx.filesDir.absolutePath

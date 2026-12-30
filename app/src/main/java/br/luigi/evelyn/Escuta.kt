@@ -25,6 +25,45 @@ class Escuta : Service(), RecognitionListener {
     private var mic: SpeechService? = null
     private var esperando = 0L
 
+    private val relogio = android.os.Handler(android.os.Looper.getMainLooper())
+    private var volumeAntes = -1
+    private var volumeNosso = -1
+    private var parada = 0
+
+    private val audio get() = getSystemService(android.media.AudioManager::class.java)
+
+    // Depois de 6 s sem tarefa nem fala, volta ao volume de antes
+    private val devolver = object : Runnable {
+        override fun run() {
+            parada = if (Agente.ocupada || Voz.tocando()) 0 else parada + 1
+            if (parada < 6 && ativa != null) relogio.postDelayed(this, 1000) else restaurarVolume()
+        }
+    }
+
+    private fun subirVolume() {
+        val musica = android.media.AudioManager.STREAM_MUSIC
+        val atual = audio.getStreamVolume(musica)
+        val minimo = audio.getStreamMaxVolume(musica) * 3 / 10
+        if (volumeAntes < 0) {
+            if (atual >= minimo) return
+            volumeAntes = atual
+            volumeNosso = minimo
+            runCatching { audio.setStreamVolume(musica, minimo, 0) }
+        }
+        parada = 0
+        relogio.removeCallbacks(devolver)
+        relogio.postDelayed(devolver, 4000)
+    }
+
+    // Se você mexeu no volume nesse meio tempo, fica como você deixou
+    private fun restaurarVolume() {
+        relogio.removeCallbacks(devolver)
+        val musica = android.media.AudioManager.STREAM_MUSIC
+        if (volumeAntes >= 0 && audio.getStreamVolume(musica) == volumeNosso)
+            runCatching { audio.setStreamVolume(musica, volumeAntes, 0) }
+        volumeAntes = -1
+    }
+
     override fun onBind(i: Intent?): IBinder? = null
 
     override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int {
@@ -90,6 +129,7 @@ class Escuta : Service(), RecognitionListener {
             agora < esperando -> dito
             else -> return
         }
+        subirVolume()
         if (pedido.isEmpty()) { esperando = agora + 8000; avisar("Pode falar…") }
         else { esperando = 0; avisar("Pedido: $pedido"); Agente.enviar(this, pedido) }
     }
@@ -100,6 +140,7 @@ class Escuta : Service(), RecognitionListener {
     override fun onError(e: Exception?) { Agente.erro = "Escuta: ${e?.message}"; stopSelf() }
 
     override fun onDestroy() {
+        restaurarVolume()
         soltar(); ativa = null; ligada = false; mudo = false
         Controle.ativo?.marcarMudo(false)
         super.onDestroy()
