@@ -19,6 +19,11 @@ class Nucleo(raiz: File) {
         fun categoria(f: File) = CATEGORIAS.entries.firstOrNull { f.extension.lowercase() in it.value.split(" ") }?.key ?: "Outros"
     }
 
+    private fun simples(s: String) = java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{M}"), "").replace(Regex("[_\\-]+"), " ")
+
+    fun combina(arquivo: String, pedido: String) = simples(arquivo).let { a -> simples(pedido).split(" ").all { it in a } }
+
     /** Resolve um caminho relativo e recusa o que sai da raiz ou é protegido. */
     fun achar(caminho: String): File {
         val f = File(raiz, caminho.removePrefix(raiz.path).trim('/')).canonicalFile
@@ -49,7 +54,7 @@ class Nucleo(raiz: File) {
     fun buscar(nome: String = "", ext: String = "", cat: String = "", desde: Long = 0, ate: Long = Long.MAX_VALUE,
                conteudo: String = "", porTamanho: Boolean = false, limite: Int = 50): List<File> {
         val achados = todos().filter {
-            it.name.contains(nome, true) && (ext.isBlank() || it.extension.equals(ext.trimStart('.'), true)) &&
+            combina(it.name, nome) && (ext.isBlank() || it.extension.equals(ext.trimStart('.'), true)) &&
                 (cat.isBlank() || categoria(it) == cat) && it.lastModified() in desde..ate &&
                 (conteudo.isBlank() || contem(it, conteudo))
         }.toList()

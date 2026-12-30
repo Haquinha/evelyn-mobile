@@ -16,7 +16,7 @@
         <action android:name="android.intent.action.MAIN"/>
         <category android:name="android.intent.category.LAUNCHER"/>
     </intent></queries>
-    <application android:label="Evelyn" android:icon="@mipmap/ic_launcher"
+    <application android:name=".App" android:label="Evelyn" android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher" android:allowBackup="false"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true"

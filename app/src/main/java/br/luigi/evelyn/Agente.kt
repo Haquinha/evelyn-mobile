@@ -74,6 +74,28 @@ object Agente {
             }
             return
         }
+        val dito = msg.trim().trimEnd('.', '!', '?')
+        val procura = Regex("(?i)(?:evelyn[, ]+)?(?:procur[ae]r?|busc(?:a|ar)|encontr[ae]r?|ach[ae]r?|(?:eu )?(?:tenho|tem)) (?:se (?:eu )?(?:tenho|tem) )?(?:o |um |meu )?arquivo (?:chamado |com (?:o )?nome )?(.+?)(?:,? (?:e )?n[aã]o (?:precisa )?abr.*)?")
+            .matchEntire(dito)?.groupValues?.get(1)
+        if (procura != null) {
+            ocupada = true
+            tarefa = escopo.launch {
+                try {
+                    val r = Arquivos.procurar(app, procura)
+                    historico.add("model" to r); salvar(app)
+                    Voz.falar(app, r.lineSequence().first()) {}
+                } finally { ocupada = false }
+            }
+            return
+        }
+        val pedidoApp = Regex("(?i)(?:evelyn[, ]+)?(?:abre|abrir|abra) (?:o |a )?(?:app |aplicativo )?(.+)").matchEntire(dito)?.groupValues?.get(1)
+        if (pedidoApp != null && Controle.ativo != null && abrirApp(Controle.ativo!!, pedidoApp)) {
+            Controle.ativo?.fecharJanela()
+            val r = "Abrindo $pedidoApp."
+            historico.add("model" to r); salvar(app)
+            Voz.falar(app, r) { voz?.speak(r, TextToSpeech.QUEUE_FLUSH, null, "fala") }
+            return
+        }
         Aparelho.responder(Controle.ativo ?: app, msg)?.let { r ->
             historico.add("model" to r); salvar(app)
             Voz.falar(app, r) { voz?.speak(r, TextToSpeech.QUEUE_FLUSH, null, "fala") }
@@ -122,6 +144,9 @@ object Agente {
                 erro = "Parado"
             } catch (e: Exception) {
                 erro = e.message ?: "Falhou"
+                val aviso = "Não consegui: " + erro.take(160)
+                historico.add("model" to aviso); salvar(app)
+                Voz.falar(app, aviso) { voz?.speak(aviso, TextToSpeech.QUEUE_FLUSH, null, "fala") }
             } finally { ocupada = false }
         }
     }
@@ -131,12 +156,13 @@ object Agente {
         if (nome == "lembrar") return Memoria.guardar(ctx, a.optString("categoria"), a.optString("texto"))
         Memoria.atividade(ctx, "$nome ${a.optString("nome")}")
         if (nome == "abrir_app") {
+            c?.fecharJanela(); delay(200)
             val ok = abrirApp(c ?: ctx, a.optString("nome"))
             delay(2000)
             return if (ok) "ok" else "app não encontrado"
         }
+        if (nome == "pesquisar") c?.fecharJanela()
         utilidade(c ?: ctx, nome, a)?.let { delay(1500); return it }
-        if (nome == "arquivos") { if (a.optString("acao") == "abrir") c?.fecharJanela(); return Arquivos.executar(c ?: ctx, a) }
         if (nome == "tv") return TvBox.executar(ctx, a.optString("comando"))
         if (nome == "aparelho") return Aparelho.responder(c ?: ctx, a.optString("comando")) ?: "comando não reconhecido"
         c?.fecharJanela() // para ler e tocar no app de baixo, não na própria janela
