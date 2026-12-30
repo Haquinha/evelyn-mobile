@@ -34,7 +34,7 @@ fun perguntar(chave: String, modelo: String, persona: String, conversa: JSONArra
         ferramenta("lanterna", "Liga ou desliga a lanterna", "ligar" to "BOOLEAN"),
         ferramenta("pesquisar", "Abre uma busca na internet", "termo" to "STRING"),
         ferramenta("aparelho", "Informação ou controle real deste celular. Exemplos de comando: que horas sao, bateria, espaco livre, internet, aumenta o volume, brilho 50, liga a lanterna", "comando" to "STRING"),
-        ferramenta("tv", "Controla a Android TV, um passo por chamada, sempre terminando em 'na tv'. Exemplos: abre youtube na tv, abre netflix na tv, pesquisa Berserk na tv, pausa na tv, aumenta o volume na tv, volta na tv, home na tv, baixo na tv, ok na tv, digita ola na tv. Para parear: conectar tv", "comando" to "STRING"),
+        ferramenta("tv", "Controla a Android TV, um passo por chamada, sempre terminando em 'na tv'. Exemplos: abre youtube na tv, abre netflix na tv, pesquisa Berserk na tv, pausa na tv, aumenta o volume na tv, volta na tv, home na tv, baixo na tv, ok na tv, digita ola na tv. Para parear: conectar tv. Listar: apps na tv. Também abre pelo nome, ex.: abre stremio na tv. Instalados: globoplay, espn, stremio, pluto tv, twitch, roblox, retroarch, emulaitor, magic rampage, megalink tv, sat tv go, google filmes, espelhamento, enviar arquivos, explorador de arquivos", "comando" to "STRING"),
         ferramenta("lembrar", "Guarda algo que o usuário pediu para lembrar. Nunca senhas. Categoria: Pessoais, Conhecimentos, Projetos ou Preferências", "texto" to "STRING", "categoria" to "STRING")
     )
     val ferramentas = if (soArquivos) arr(

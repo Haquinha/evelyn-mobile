@@ -18,6 +18,23 @@ object TvBox {
 
     fun sairModo() { modo = false }
 
+    val APPS = mapOf(
+        "globoplay" to "com.globo.globotv",
+        "espn" to "com.espn.score_center",
+        "stremio" to "com.stremio.one",
+        "pluto tv" to "tv.pluto.android",
+        "twitch" to "tv.twitch.android.app",
+        "roblox" to "com.roblox.client",
+        "retroarch" to "com.retroarch.aarch64",
+        "emulaitor" to "com.rolemiaster.emulaitor",
+        "magic rampage" to "com.asanteegames.magicrampage",
+        "megalink tv" to "br.megalink.megalinktv",
+        "sat tv go" to "com.eitv.sattvgo",
+        "google filmes" to "com.google.android.videos",
+        "espelhamento" to "com.pigeoncast.screen.mirroring.android.tv",
+        "enviar arquivos" to "com.yablio.sendfilestotv",
+        "explorador de arquivos" to "com.cxinventor.file.explorer")
+
     private val ENTRAR = Regex("(entra(r)? no |ativa(r)? (o )?)?modo (tv|televisao)")
     private val SAIR = Regex("(sai(r)? do|desativa(r)?( o)?) modo (tv|televisao)|sai(r)? da (tv|televisao)")
     // No modo TV, só estes vão para a TV; o resto continua no celular
@@ -25,7 +42,7 @@ object TvBox {
         "ok|seleciona(r)?|confirma(r)?|enter|volta(r)?( o video| (para a |pra )?(tela )?(home|inicio|inicial))?|(tela )?(home|inicio|inicial)|" +
         "(pausa|pausar|play|continua|reproduz|reproduzir)( o video)?|avanca(r)?( o video)?|retrocede|retroceder|" +
         "(aumenta|aumentar|sobe|abaixa|abaixar|diminui|diminuir) o volume|(silencia|muta)(r)?( o som| o volume)?|liga|ligar|desliga|desligar|" +
-        "(abre|abrir) (o |a )?(youtube|netflix)|(pesquisa|pesquisar|procura|procurar|digita|digitar|escreve|escrever) .+)")
+        "(abre|abrir) (o |a )?(youtube|netflix|" + APPS.keys.joinToString("|") + ")|(pesquisa|pesquisar|procura|procurar|digita|digitar|escreve|escrever) .+)")
 
     private fun limpo(s: String) = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD)
         .replace(Regex("\\p{M}|[?!,]"), "").replace(Regex("\\bevelyn\\b"), "").replace(Regex("\\bte ve\\b"), "tv").trim().trimEnd('.')
@@ -49,6 +66,8 @@ object TvBox {
                 ModoArquivos.desligar()
                 return@withContext "Modo TV ligado. Pode mandar direto: pausa, ok, abre youtube. Para sair: sair do modo tv."
             }
+            if (Regex("(quais )?(os )?(apps|aplicativos)( tem| instalados)?").matches(t.replace(DESTINO, "").trim()))
+                return@withContext "Na TV: youtube, netflix, " + APPS.keys.joinToString(", ") + "."
             if (!Python.isStarted()) Python.start(AndroidPlatform(ctx.applicationContext))
             val py = Python.getInstance().getModule("tv")
             val pasta = ctx.filesDir.absolutePath
@@ -71,7 +90,9 @@ object TvBox {
             fun resto() = pedido.replace(Regex("(?i)^\\s*(evelyn[, ]+)?\\S+\\s+"), "")
                 .replace(Regex("(?i)\\s+(na|da|pra|para a)\\s+(tv|televis[aã]o)( box)?[.!?]*$"), "")
             fun has(r: String) = Regex(r).matches(c)
+            val pacote = APPS[c.replace(Regex("^(abre|abrir) (o |a )?"), "")].takeIf { has("(abre|abrir) .+") }
             val (tipo, valor) = when {
+                pacote != null -> "app" to "market://launch?id=$pacote"
                 has("(sobe |vai )?(para )?cima") -> "tecla" to "DPAD_UP"
                 has("(desce|(vai )?(para )?baixo)") -> "tecla" to "DPAD_DOWN"
                 has("(vai )?(para a )?esquerda") -> "tecla" to "DPAD_LEFT"
