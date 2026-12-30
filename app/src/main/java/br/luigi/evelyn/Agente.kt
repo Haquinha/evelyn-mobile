@@ -11,12 +11,17 @@ object Agente {
     var ocupada by mutableStateOf(false)
     var erro by mutableStateOf("")
     val historico = mutableStateListOf<Pair<String, String>>()
+    var pausada by mutableStateOf(false)
+    var objetivo by mutableStateOf("")
+    var inicio = 0L
+    val passos = mutableStateListOf<String>()
     private val escopo = MainScope()
     private var tarefa: Job? = null
     private var voz: TextToSpeech? = null
 
     fun carregar(ctx: Context) {
         if (voz == null) voz = TextToSpeech(ctx.applicationContext) {}
+        Memoria.carregar(ctx)
         if (historico.isNotEmpty()) return
         val a = JSONArray(ctx.getSharedPreferences("evelyn", 0).getString("historico", "[]"))
         for (i in 0 until a.length()) a.getJSONObject(i).let { historico.add(it.getString("p") to it.getString("m")) }
@@ -28,13 +33,14 @@ object Agente {
         ctx.getSharedPreferences("evelyn", 0).edit().putString("historico", a.toString()).apply()
     }
 
-    fun parar() { tarefa?.cancel() }
+    fun parar() { pausada = false; tarefa?.cancel(); Voz.parar(); voz?.stop() }
 
     fun enviar(ctx: Context, msg: String) {
         if (ocupada) return
         val app = ctx.applicationContext
         val p = app.getSharedPreferences("evelyn", 0)
-        ocupada = true; erro = ""
+        pausada = false; objetivo = msg; passos.clear(); inicio = System.currentTimeMillis()
+        ocupada = true; erro = ""; Voz.parar(); voz?.stop()
         historico.add("user" to msg); salvar(app)
         tarefa = escopo.launch {
             try {
@@ -44,9 +50,10 @@ object Agente {
                 }
                 var fala = "Parei: passos demais."
                 for (passo in 1..15) {
+                    while (pausada) delay(300)
                     val conteudo = withContext(Dispatchers.IO) {
                         perguntar(p.getString("chave", "")!!, p.getString("modelo", "gemini-flash-latest")!!,
-                            p.getString("persona", "")!!, conversa)
+                            p.getString("persona", "")!!.ifBlank { "Você é Evelyn." } + Memoria.contexto(), conversa)
                     }
                     conversa.put(conteudo)
                     val partes = conteudo.getJSONArray("parts")
@@ -56,7 +63,14 @@ object Agente {
                         val parte = partes.getJSONObject(i)
                         texto += parte.optString("text")
                         val f = parte.optJSONObject("functionCall") ?: continue
-                        val r = executar(app, f.getString("name"), f.optJSONObject("args") ?: JSONObject())
+                        val ferramenta = f.getString("name")
+                        var houvePausa = false
+                        while (pausada) { houvePausa = true; delay(300) }
+                        passos.add("▸ $ferramenta")
+                        val r = if (houvePausa && ferramenta in listOf("tocar", "digitar", "rolar", "voltar"))
+                            "Houve uma pausa e a tela pode ter mudado. Leia a tela de novo."
+                        else executar(app, ferramenta, f.optJSONObject("args") ?: JSONObject())
+                        passos[passos.lastIndex] = "• $ferramenta: " + r.lineSequence().first().take(50)
                         val volta = obj("name" to f.getString("name"), "response" to obj("resultado" to r))
                         if (f.has("id")) volta.put("id", f.getString("id"))
                         respostas.put(obj("functionResponse" to volta))
@@ -65,7 +79,7 @@ object Agente {
                     conversa.put(obj("role" to "user", "parts" to respostas))
                 }
                 historico.add("model" to fala); salvar(app)
-                voz?.speak(fala, TextToSpeech.QUEUE_FLUSH, null, "fala")
+                Voz.falar(app, fala) { voz?.speak(fala, TextToSpeech.QUEUE_FLUSH, null, "fala") }
             } catch (e: CancellationException) {
                 erro = "Parado"
             } catch (e: Exception) {
@@ -76,11 +90,14 @@ object Agente {
 
     private suspend fun executar(ctx: Context, nome: String, a: JSONObject): String {
         val c = Controle.ativo
+        if (nome == "lembrar") return Memoria.guardar(ctx, a.optString("categoria"), a.optString("texto"))
+        Memoria.atividade(ctx, "$nome ${a.optString("nome")}")
         if (nome == "abrir_app") {
             val ok = abrirApp(c ?: ctx, a.optString("nome"))
             delay(2000)
             return if (ok) "ok" else "app não encontrado"
         }
+        utilidade(c ?: ctx, nome, a)?.let { delay(1500); return it }
         if (c == null) return "Acessibilidade desligada. Peça para ativar."
         val r = when (nome) {
             "ler_tela" -> c.ler()

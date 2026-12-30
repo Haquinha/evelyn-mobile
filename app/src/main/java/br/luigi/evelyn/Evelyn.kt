@@ -28,7 +28,12 @@ fun perguntar(chave: String, modelo: String, persona: String, conversa: JSONArra
         ferramenta("tocar", "Toca no item", "item" to "INTEGER"),
         ferramenta("digitar", "Escreve no campo", "item" to "INTEGER", "texto" to "STRING"),
         ferramenta("rolar", "Rola para baixo"),
-        ferramenta("voltar", "Botão voltar")
+        ferramenta("voltar", "Botão voltar"),
+        ferramenta("alarme", "Cria um alarme (24h)", "hora" to "INTEGER", "minuto" to "INTEGER"),
+        ferramenta("timer", "Cria um timer", "segundos" to "INTEGER"),
+        ferramenta("lanterna", "Liga ou desliga a lanterna", "ligar" to "BOOLEAN"),
+        ferramenta("pesquisar", "Abre uma busca na internet", "termo" to "STRING"),
+        ferramenta("lembrar", "Guarda algo que o usuário pediu para lembrar. Nunca senhas. Categoria: Pessoais, Conhecimentos, Projetos ou Preferências", "texto" to "STRING", "categoria" to "STRING")
     )
     val corpo = obj(
         "systemInstruction" to obj("parts" to arr(obj("text" to persona.ifBlank { "Você é Evelyn." } + REGRAS))),

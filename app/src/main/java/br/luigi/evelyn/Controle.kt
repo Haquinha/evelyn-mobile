@@ -5,6 +5,10 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.view.Gravity
+import android.view.MotionEvent
+import android.view.ViewConfiguration
+import android.graphics.drawable.GradientDrawable
+import kotlin.math.abs
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
@@ -25,15 +29,57 @@ class Controle : AccessibilityService() {
 
     override fun onServiceConnected() {
         ativo = this
-        bolha = TextView(this).apply {
-            text = " ☾ "; textSize = 28f
-            setTextColor(Color.WHITE); setBackgroundColor(Color.rgb(90, 50, 150))
+        val prefs = getSharedPreferences("evelyn", 0)
+        val pos = params(Gravity.TOP or Gravity.START).apply { x = prefs.getInt("bx", 0); y = prefs.getInt("by", 500) }
+        val lado = (56 * resources.displayMetrics.density).toInt()
+        val folga = ViewConfiguration.get(this).scaledTouchSlop
+        val v = TextView(this).apply {
+            text = "☾"; textSize = 28f; gravity = Gravity.CENTER
+            minWidth = lado; minHeight = lado
+            setTextColor(Color.rgb(194, 166, 232))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL; setColor(Color.rgb(23, 17, 31))
+                setStroke(4, Color.rgb(145, 101, 200))
+            }
             setOnClickListener {
-                if (Agente.ocupada) Agente.parar()
+                if (Agente.ocupada) menu()
                 else startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
-        }.also { wm.addView(it, params(Gravity.END or Gravity.CENTER_VERTICAL)) }
+        }
+        var inicioX = 0; var inicioY = 0; var dedoX = 0f; var dedoY = 0f; var arrastou = false
+        v.setOnTouchListener { view, e ->
+            val dx = (e.rawX - dedoX).toInt(); val dy = (e.rawY - dedoY).toInt()
+            when (e.action) {
+                MotionEvent.ACTION_DOWN -> { inicioX = pos.x; inicioY = pos.y; dedoX = e.rawX; dedoY = e.rawY; arrastou = false }
+                MotionEvent.ACTION_MOVE -> {
+                    if (abs(dx) > folga || abs(dy) > folga) arrastou = true
+                    if (arrastou) { pos.x = inicioX + dx; pos.y = inicioY + dy; wm.updateViewLayout(view, pos) }
+                }
+                MotionEvent.ACTION_UP ->
+                    if (arrastou) prefs.edit().putInt("bx", pos.x).putInt("by", pos.y).apply() else if (e.eventTime - e.downTime > 500) Escuta.alternarMudo() else view.performClick()
+            }
+            true
+        }
+        wm.addView(v, pos)
+        bolha = v
     }
+
+    private var caixaMenu: View? = null
+    private fun menu() {
+        caixaMenu?.let { wm.removeView(it); caixaMenu = null; return }
+        val caixa = LinearLayout(this).apply { setBackgroundColor(Color.rgb(23, 17, 31)) }
+        fun botao(nome: String, acao: () -> Unit) = caixa.addView(Button(this).apply {
+            text = nome
+            setOnClickListener { acao(); caixaMenu?.let { wm.removeView(it) }; caixaMenu = null }
+        })
+        botao(if (Agente.pausada) "Retomar" else "Pausar") { Agente.pausada = !Agente.pausada }
+        botao("Cancelar") { Agente.parar() }
+        botao("Fechar") {}
+        wm.addView(caixa, params(Gravity.BOTTOM))
+        caixaMenu = caixa
+    }
+
+    fun marcarMudo(m: Boolean) { bolha?.alpha = if (m) 0.4f else 1f }
 
     private fun params(g: Int) = WindowManager.LayoutParams(
         -2, -2, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
