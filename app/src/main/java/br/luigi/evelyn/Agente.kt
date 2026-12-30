@@ -35,6 +35,11 @@ object Agente {
 
     fun parar() { pausada = false; tarefa?.cancel(); Voz.parar(); voz?.stop() }
 
+    fun dizer(app: Context, pergunta: String, r: String) {
+        historico.add("user" to pergunta); historico.add("model" to r); salvar(app)
+        Voz.falar(app, r) { voz?.speak(r, TextToSpeech.QUEUE_FLUSH, null, "fala") }
+    }
+
     fun enviar(ctx: Context, msg: String) {
         if (ocupada) return
         val app = ctx.applicationContext
@@ -42,6 +47,23 @@ object Agente {
         pausada = false; objetivo = msg; passos.clear(); inicio = System.currentTimeMillis()
         erro = ""; Voz.parar(); voz?.stop()
         historico.add("user" to msg); salvar(app)
+        // Câmera: só abre quando você pede, e só fotografa com a tela da câmera aberta
+        val visual = msg.lowercase()
+        val aberta = VisaoActivity.ativa
+        if (aberta != null && Regex("vendo|esse|essa|isso|este|esta |l[eê] |leia|descrev|placa|olha").containsMatchIn(visual)) {
+            aberta.analisar(msg); return
+        }
+        if (aberta == null && Regex("o que (voc[eê] )?(est[aá]|t[aá]) vendo|(abr[ea]r?|liga) a c[aâ]mera|modo vis[aã]o").containsMatchIn(visual)) {
+            val ctx = Controle.ativo ?: app
+            Controle.ativo?.fecharJanela()
+            val r = try {
+                ctx.startActivity(android.content.Intent(ctx, VisaoActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                "Abrindo a câmera. Aponte e pergunte."
+            } catch (e: Exception) { "Não consegui abrir a câmera." }
+            historico.add("model" to r); salvar(app)
+            Voz.falar(app, r) { voz?.speak(r, TextToSpeech.QUEUE_FLUSH, null, "fala") }
+            return
+        }
         if (TvBox.ehPedido(msg)) {
             ocupada = true
             tarefa = escopo.launch {

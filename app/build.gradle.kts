@@ -11,9 +11,9 @@ android {
         applicationId = "br.luigi.evelyn"
         minSdk = 30
         targetSdk = 34
-        versionCode = 16
+        versionCode = 17
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
-        versionName = "1.6"
+        versionName = "1.7"
     }
     signingConfigs {
         getByName("debug") {
@@ -42,6 +42,9 @@ chaquopy {
     }
 }
 dependencies {
+    implementation("androidx.camera:camera-camera2:1.3.4")
+    implementation("androidx.camera:camera-lifecycle:1.3.4")
+    implementation("androidx.camera:camera-view:1.3.4")
     implementation("androidx.core:core:1.13.1")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.material3:material3")

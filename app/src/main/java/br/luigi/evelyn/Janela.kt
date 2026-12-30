@@ -58,6 +58,7 @@ class Janela(private val s: Controle) {
                     LinearLayout.LayoutParams(0, -2, 1f))
                 addView(botao("⚙") { fechar(); s.startActivity(Intent(s, Personalizacao::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })
                 addView(botao("Arquivos") { fechar(); s.startActivity(Intent(s, ArquivosActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })
+                addView(botao("📷") { fechar(); s.startActivity(Intent(s, VisaoActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })
                 addView(pausa)
                 addView(botao("Parar") { Agente.parar() })
                 addView(botao("—") { fechar() })
