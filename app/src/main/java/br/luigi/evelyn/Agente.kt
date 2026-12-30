@@ -136,7 +136,7 @@ object Agente {
             return if (ok) "ok" else "app não encontrado"
         }
         utilidade(c ?: ctx, nome, a)?.let { delay(1500); return it }
-        if (nome == "arquivos") { c?.fecharJanela(); return Arquivos.executar(c ?: ctx, a) }
+        if (nome == "arquivos") { if (a.optString("acao") == "abrir") c?.fecharJanela(); return Arquivos.executar(c ?: ctx, a) }
         if (nome == "tv") return TvBox.executar(ctx, a.optString("comando"))
         if (nome == "aparelho") return Aparelho.responder(c ?: ctx, a.optString("comando")) ?: "comando não reconhecido"
         c?.fecharJanela() // para ler e tocar no app de baixo, não na própria janela

@@ -11,9 +11,9 @@ android {
         applicationId = "br.luigi.evelyn"
         minSdk = 30
         targetSdk = 34
-        versionCode = 17
+        versionCode = 18
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
-        versionName = "1.7"
+        versionName = "1.8"
     }
     signingConfigs {
         getByName("debug") {

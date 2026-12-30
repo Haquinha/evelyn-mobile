@@ -46,6 +46,14 @@ class Controle : AccessibilityService() {
 
     override fun onServiceConnected() {
         ativo = this
+        val anterior = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            runCatching {
+                File(android.os.Environment.getExternalStorageDirectory(), "Download/evelyn_erro.txt")
+                    .writeText(e.stackTraceToString().take(8000))
+            }
+            anterior?.uncaughtException(t, e)
+        }
         Aparelho.observar(this)
         criarBolha()
         relogio.post(object : Runnable {

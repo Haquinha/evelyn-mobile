@@ -110,8 +110,8 @@ object Arquivos {
             }
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
-            "Não consegui: ${e.message}"
+        } catch (e: Throwable) {
+            "Não consegui: ${e.message ?: e.javaClass.simpleName}"
         }
     }
 }
