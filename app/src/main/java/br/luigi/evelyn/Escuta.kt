@@ -12,7 +12,7 @@ import org.vosk.android.RecognitionListener
 import org.vosk.android.SpeechService
 import org.vosk.android.StorageService
 
-private val NOME = Regex("\\b([eé]v[ae]?l[iy]n[ea]?|evelyn|é vê lin)\\b", RegexOption.IGNORE_CASE)
+private val NOME = Regex("\\b([eé]v[ae]?l[iy]n[ea]?|evelyn|é vê lin|everlyn|everline|é velin|é veli)\\b", RegexOption.IGNORE_CASE)
 
 class Escuta : Service(), RecognitionListener {
     companion object {
@@ -118,6 +118,7 @@ class Escuta : Service(), RecognitionListener {
     override fun onResult(h: String?) {
         val dito = JSONObject(h ?: return).optString("text")
         if (dito.isBlank() || Voz.tocando()) return
+        avisar("Ouvi: $dito")
         val achou = NOME.find(dito)
         val agora = System.currentTimeMillis()
         if (Agente.ocupada) {
@@ -130,7 +131,10 @@ class Escuta : Service(), RecognitionListener {
             else -> return
         }
         subirVolume()
-        if (pedido.isEmpty()) { esperando = agora + 8000; avisar("Pode falar…") }
+        if (pedido.isEmpty()) {
+            esperando = agora + 10000; avisar("Pode falar…")
+            Voz.falar(this, listOf("Oi?", "Que foi?", "Hmm?", "Fala.", "Tô ouvindo.", "Manda.", "Diz logo.", "Chamou?").random()) {}
+        }
         else { esperando = 0; avisar("Pedido: $pedido"); Agente.enviar(this, pedido) }
     }
 
