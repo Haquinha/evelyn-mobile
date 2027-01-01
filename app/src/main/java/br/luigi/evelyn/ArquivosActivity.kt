@@ -1,5 +1,7 @@
 package br.luigi.evelyn
 
+import androidx.compose.ui.graphics.toArgb
+import br.luigi.evelyn.ui.EvelynCores
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Color
@@ -26,21 +28,21 @@ class ArquivosActivity : Activity() {
 
     private fun adaptador(textos: List<String>) = object : ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, textos) {
         override fun getView(i: Int, v: android.view.View?, g: android.view.ViewGroup) =
-            (super.getView(i, v, g) as TextView).apply { setTextColor(Color.rgb(225, 220, 232)); textSize = 14f }
+            (super.getView(i, v, g) as TextView).apply { setTextColor(EvelynCores.Texto.toArgb()); textSize = 14f }
     }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         val tela = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(24, 80, 24, 24); setBackgroundColor(Color.rgb(12, 8, 18))
+            orientation = LinearLayout.VERTICAL; setPadding(24, 80, 24, 24); setBackgroundColor(EvelynCores.Fundo.toArgb())
         }
-        titulo = TextView(this).apply { setTextColor(Color.rgb(194, 166, 232)); textSize = 16f }
+        titulo = TextView(this).apply { setTextColor(EvelynCores.VioletaClaro.toArgb()); textSize = 16f }
         val busca = EditText(this).apply {
-            hint = "Buscar por nome ou .extensão"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY); setSingleLine()
+            hint = "Buscar por nome ou .extensão"; setTextColor(EvelynCores.Texto.toArgb()); setHintTextColor(EvelynCores.TextoSecundario.toArgb()); setSingleLine()
         }
         val barra = LinearLayout(this)
         fun botao(nome: String, acao: () -> Unit) = barra.addView(Button(this).apply {
-            text = nome; setTextColor(Color.rgb(194, 166, 232)); setBackgroundColor(Color.rgb(30, 20, 44)); setOnClickListener { acao() }
+            text = nome; setTextColor(EvelynCores.VioletaClaro.toArgb()); setBackgroundColor(EvelynCores.SuperficieSecundaria.toArgb()); setOnClickListener { acao() }
         })
         botao("Buscar") {
             val t = busca.text.toString().trim()

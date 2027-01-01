@@ -1,5 +1,7 @@
 package br.luigi.evelyn
 
+import androidx.compose.ui.graphics.toArgb
+import br.luigi.evelyn.ui.EvelynCores
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -17,7 +19,7 @@ class Janela(private val s: Controle) {
     private val wm = s.getSystemService(WindowManager::class.java)
     private val relogio = Handler(Looper.getMainLooper())
     private var raiz: View? = null
-    private val lavanda = Color.rgb(194, 166, 232)
+    private val lavanda = EvelynCores.VioletaClaro.toArgb()
     private fun dp(n: Int) = (n * s.resources.displayMetrics.density).toInt()
 
     fun alternar() { if (raiz == null) abrir() else fechar() }
@@ -30,11 +32,11 @@ class Janela(private val s: Controle) {
 
     private fun abrir() {
         Agente.carregar(s)
-        val conversa = TextView(s).apply { setTextColor(Color.rgb(225, 220, 232)); textSize = 15f }
+        val conversa = TextView(s).apply { setTextColor(EvelynCores.Texto.toArgb()); textSize = 15f }
         val rolagem = ScrollView(s).apply { addView(conversa) }
-        val estado = TextView(s).apply { setTextColor(Color.rgb(160, 160, 175)); textSize = 12f }
+        val estado = TextView(s).apply { setTextColor(EvelynCores.TextoSecundario.toArgb()); textSize = 12f }
         val campo = EditText(s).apply {
-            hint = "Diga, o que deseja?"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY)
+            hint = "Diga, o que deseja?"; setTextColor(EvelynCores.Texto.toArgb()); setHintTextColor(EvelynCores.TextoSecundario.toArgb())
             maxLines = 3; imeOptions = EditorInfo.IME_ACTION_SEND
             inputType = android.text.InputType.TYPE_CLASS_TEXT
         }
@@ -51,7 +53,7 @@ class Janela(private val s: Controle) {
         val caixa = LinearLayout(s).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(8), dp(14), dp(8))
             background = GradientDrawable().apply {
-                setColor(Color.rgb(16, 11, 23)); cornerRadius = dp(18).toFloat(); setStroke(dp(1), Color.rgb(110, 80, 150))
+                setColor(EvelynCores.FundoSecundario.toArgb()); cornerRadius = dp(18).toFloat(); setStroke(dp(1), EvelynCores.RoxoProfundo.toArgb())
             }
             addView(LinearLayout(s).apply {
                 addView(botao("☾ Evelyn") { fechar(); s.startActivity(Intent(s, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },

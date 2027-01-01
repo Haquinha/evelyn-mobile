@@ -1,5 +1,7 @@
 package br.luigi.evelyn
 
+import androidx.compose.ui.graphics.toArgb
+import br.luigi.evelyn.ui.EvelynCores
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -236,9 +238,9 @@ class Controle : AccessibilityService() {
         val resposta = CompletableDeferred<Boolean>()
         val caixa = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(40, 40, 40, 40)
-            setBackgroundColor(Color.rgb(35, 28, 48))
+            setBackgroundColor(EvelynCores.SuperficieSecundaria.toArgb())
         }
-        caixa.addView(TextView(this).apply { text = pergunta; textSize = 18f; setTextColor(Color.WHITE) })
+        caixa.addView(TextView(this).apply { text = pergunta; textSize = 18f; setTextColor(EvelynCores.Texto.toArgb()) })
         caixa.addView(Button(this).apply { text = "Permitir"; setOnClickListener { resposta.complete(true) } })
         caixa.addView(Button(this).apply { text = "Negar"; setOnClickListener { resposta.complete(false) } })
         wm.addView(caixa, params(Gravity.BOTTOM))

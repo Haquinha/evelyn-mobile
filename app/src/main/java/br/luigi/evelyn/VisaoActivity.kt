@@ -1,5 +1,7 @@
 package br.luigi.evelyn
 
+import androidx.compose.ui.graphics.toArgb
+import br.luigi.evelyn.ui.EvelynCores
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.*
@@ -37,15 +39,15 @@ class VisaoActivity : ComponentActivity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         val p = getSharedPreferences("evelyn", 0)
-        val lavanda = Color.rgb(194, 166, 232)
+        val lavanda = EvelynCores.VioletaClaro.toArgb()
         previa = PreviewView(this)
-        resposta = TextView(this).apply { setTextColor(Color.rgb(225, 220, 232)); textSize = 15f; setPadding(16, 12, 16, 12) }
+        resposta = TextView(this).apply { setTextColor(EvelynCores.Texto.toArgb()); textSize = 15f; setPadding(16, 12, 16, 12) }
         val campo = EditText(this).apply {
-            hint = "Pergunte sobre o que a câmera vê"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY)
+            hint = "Pergunte sobre o que a câmera vê"; setTextColor(EvelynCores.Texto.toArgb()); setHintTextColor(EvelynCores.TextoSecundario.toArgb())
         }
         val barra = LinearLayout(this)
         fun botao(nome: String, acao: (Button) -> Unit) = barra.addView(Button(this).apply {
-            text = nome; setTextColor(lavanda); setBackgroundColor(Color.rgb(30, 20, 44)); setOnClickListener { acao(this) }
+            text = nome; setTextColor(lavanda); setBackgroundColor(EvelynCores.SuperficieSecundaria.toArgb()); setOnClickListener { acao(this) }
         })
         botao("Perguntar") {
             analisar(campo.text.toString().ifBlank { "O que você está vendo?" }); campo.setText("")
@@ -65,7 +67,7 @@ class VisaoActivity : ComponentActivity() {
         botao("Parar") { vez++; pedido?.cancel(); ocupada = false; resposta.text = "Parado." }
         botao("Fechar") { finish() }
         setContentView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(16, 80, 16, 24); setBackgroundColor(Color.rgb(12, 8, 18))
+            orientation = LinearLayout.VERTICAL; setPadding(16, 80, 16, 24); setBackgroundColor(EvelynCores.Fundo.toArgb())
             addView(TextView(context).apply { text = "● Câmera ativa"; setTextColor(lavanda); textSize = 16f })
             addView(previa, LinearLayout.LayoutParams(-1, 0, 3f))
             addView(ScrollView(context).apply { addView(resposta) }, LinearLayout.LayoutParams(-1, 0, 1f))

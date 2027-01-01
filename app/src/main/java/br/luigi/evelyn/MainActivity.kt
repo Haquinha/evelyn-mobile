@@ -1,6 +1,8 @@
 package br.luigi.evelyn
 
 import android.content.Intent
+import br.luigi.evelyn.ui.EvelynCores
+import br.luigi.evelyn.ui.EvelynTema
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -34,12 +36,12 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import java.util.Calendar
 
-val Fundo = Color(0xFF09090D)
-val Noite = Color(0xFF17111F)
-val Roxo = Color(0xFF38204D)
-val Violeta = Color(0xFF9165C8)
-val Lavanda = Color(0xFFC2A6E8)
-val Cinza = Color(0xFF9A98A6)
+val Fundo = EvelynCores.Fundo
+val Noite = EvelynCores.Superficie
+val Roxo = EvelynCores.RoxoProfundo
+val Violeta = EvelynCores.Violeta
+val Lavanda = EvelynCores.VioletaClaro
+val Cinza = EvelynCores.TextoSecundario
 val Pagina = CutCornerShape(topStart = 12.dp, bottomEnd = 12.dp)
 
 class MainActivity : ComponentActivity() {
@@ -47,10 +49,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Agente.carregar(this)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(
-                primary = Violeta, onPrimary = Fundo, background = Fundo, surface = Fundo,
-                surfaceContainer = Noite, secondaryContainer = Roxo, onSurfaceVariant = Cinza
-            )) { Grimorio() }
+            EvelynTema { Grimorio() }
         }
     }
 
