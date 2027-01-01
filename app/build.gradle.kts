@@ -19,9 +19,9 @@ android {
         getByName("debug") {
             storeFile = rootProject.file("evelyn.p12")
             storeType = "pkcs12"
-            storePassword = "evelyn123"
+            storePassword = System.getenv("CHAVE_SENHA")
             keyAlias = "evelyn"
-            keyPassword = "evelyn123"
+            keyPassword = System.getenv("CHAVE_SENHA")
         }
     }
     buildFeatures { compose = true }
